@@ -19,7 +19,7 @@ My engineering playbook as a Claude Code workflow.
 ## Develop locally
 
 ```bash
-claude --plugin-dir ~/projects/one-ring
+claude --plugin-dir ~/projects/one-stack
 ```
 
 ## Install from GitHub

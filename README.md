@@ -14,7 +14,7 @@ My engineering playbook as a Claude Code workflow.
 | `hooks/hooks.json` | Automation on Claude Code events (empty for now) |
 | `.mcp.json` | MCP servers / custom tools (empty for now) |
 | `.claude-plugin/plugin.json` | Manifest — bump `version` on every release |
-| `.claude-plugin/marketplace.json` | Makes this repo installable as the `middle-earth` marketplace |
+| `.claude-plugin/marketplace.json` | Makes this repo installable as the `one-stack` marketplace |
 
 ## Develop locally
 
@@ -26,10 +26,10 @@ claude --plugin-dir ~/projects/one-ring
 
 ```bash
 /plugin marketplace add henriquekio/one-stack
-/plugin install one-plugin@middle-earth
+/plugin install one-plugin@one-stack
 ```
 
-Then enable auto-update: `/plugin` → Marketplaces → middle-earth → enable auto-update.
+Then enable auto-update: `/plugin` → Marketplaces → one-stack → enable auto-update.
 
 ## Release an update
 

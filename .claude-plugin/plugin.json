@@ -1,6 +1,6 @@
 {
   "name": "one-plugin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "My engineering playbook as a Claude Code workflow: lead skill, implementer and adversarial reviewer.",
   "author": {
     "name": "Henrique Pereira"

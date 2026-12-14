@@ -7,6 +7,7 @@ My engineering playbook as a Claude Code workflow.
 | Path | What it is |
 |---|---|
 | `skills/work/` | **Lead workflow** — `/one-plugin:work <task>`: classify → investigate → spec check → plan (approval) → implement → verify → adversarial review → report |
+| `skills/frontend-ac/` | `/one-plugin:frontend-ac <figma-url \| page-url \| image>` — turns a design, page or screenshot into Gherkin acceptance criteria (visual, interaction, navigation, state, a11y), with open questions for anything the source can't prove |
 | `skills/engineering-playbook/` | Non-negotiable rules, applied automatically; full playbook in `references/playbook.md` |
 | `agents/implementer.md` | Makes the approved change in my coding style and verifies it |
 | `agents/adversarial-reviewer.md` | Read-only reviewer that challenges implementation *and* tests against the spec |

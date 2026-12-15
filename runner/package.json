@@ -1,0 +1,8 @@
+{
+  "name": "one-plugin-runner",
+  "private": true,
+  "description": "Test runner the ac-to-playwright skill uses when the project has no Playwright of its own. Installed into ${CLAUDE_PLUGIN_DATA} by scripts/install-runner.sh.",
+  "dependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

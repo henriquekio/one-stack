@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="claude:search" content="A visual test report for one page: run summary cards, an out-of-scope table, and one section per acceptance criterion with a step-by-step pass/fail table, zoomable step screenshots and a video of each test. Also called a test evidence report or QA results page.">
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --text: #1c2024; --muted: #5d6670; --line: #e2e5e9;
+    --pass: #1a7f37; --pass-bg: #e6f4ea; --fail: #c5221f; --fail-bg: #fce8e6; --skip: #8a6d00; --skip-bg: #fff6d6;
+    --notrun: #6b7280; --notrun-bg: #f0f1f3; --accent: #0b57d0; --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme=light]) { --bg: #111315; --surface: #1b1e21; --text: #e8eaed; --muted: #a0a7b0; --line: #2d3136;
+      --pass: #6dd58c; --pass-bg: #16301f; --fail: #f28b82; --fail-bg: #3a1c1a; --skip: #f3d36b; --skip-bg: #342c0f;
+      --notrun: #a0a7b0; --notrun-bg: #24282c; --accent: #8ab4f8; }
+  }
+  :root[data-theme=dark] { --bg: #111315; --surface: #1b1e21; --text: #e8eaed; --muted: #a0a7b0; --line: #2d3136;
+      --pass: #6dd58c; --pass-bg: #16301f; --fail: #f28b82; --fail-bg: #3a1c1a; --skip: #f3d36b; --skip-bg: #342c0f;
+      --notrun: #a0a7b0; --notrun-bg: #24282c; --accent: #8ab4f8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 40px 0 12px; }
+  h3 { font-size: 17px; margin: 0; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .brief { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 20px; margin-top: 16px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; border-top: 4px solid var(--muted); }
+  .card .n { font-size: 30px; font-weight: 700; line-height: 1.1; }
+  .card .l { color: var(--muted); font-size: 13px; }
+  .card.passed { border-top-color: var(--pass); } .card.failed { border-top-color: var(--fail); } .card.skipped { border-top-color: var(--skip); }
+  .bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 12px; background: var(--line); }
+  .bar span { display: block; } .bar .passed { background: var(--pass); } .bar .failed { background: var(--fail); } .bar .skipped { background: var(--skip); }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: var(--bg); }
+  tr:last-child td { border-bottom: 0; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .badge.passed { color: var(--pass); background: var(--pass-bg); } .badge.failed { color: var(--fail); background: var(--fail-bg); }
+  .badge.skipped { color: var(--skip); background: var(--skip-bg); } .badge.notrun { color: var(--notrun); background: var(--notrun-bg); }
+  .badge.flaky { color: var(--skip); background: var(--skip-bg); margin-left: 6px; }
+  .ac { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-top: 16px; overflow: hidden; }
+  .ac > header { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .ac > header .id { color: var(--muted); font-weight: 600; margin-right: 6px; }
+  .test { padding: 16px 18px; border-bottom: 1px solid var(--line); }
+  .test:last-child { border-bottom: 0; }
+  .test h4 { margin: 0 0 10px; font-size: 15px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .steps td.kw { width: 60%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  .steps td.shot { width: 160px; }
+  .steps .err { margin-top: 6px; color: var(--fail); font-size: 12px; white-space: pre-wrap; font-family: ui-monospace, Menlo, monospace; }
+  .thumb { display: block; width: 140px; max-height: 110px; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: 6px; cursor: zoom-in; background: var(--bg); }
+  .thumb:hover { outline: 2px solid var(--accent); }
+  .video { margin-top: 14px; }
+  .video video { width: 100%; max-width: 420px; max-height: 520px; border-radius: 8px; border: 1px solid var(--line); background: #000; }
+  .video .cap { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .empty { color: var(--muted); }
+  /* Zoom viewer */
+  .viewer { position: fixed; inset: 0; background: rgba(0,0,0,.94); display: none; z-index: 10; }
+  .viewer.open { display: block; }
+  .viewer .stage { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; }
+  .viewer .stage.dragging { cursor: grabbing; }
+  .viewer img { position: absolute; top: 0; left: 0; transform-origin: 0 0; user-select: none; -webkit-user-drag: none; max-width: none; }
+  .viewer .tools { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 1; }
+  .viewer button { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; }
+  .viewer button:hover, .viewer button:focus-visible { background: rgba(255,255,255,.25); outline: none; }
+  .viewer .caption { position: absolute; left: 12px; right: 180px; top: 14px; color: #fff; font-size: 13px; text-shadow: 0 1px 2px #000; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-caption">
+  <div class="caption" id="viewer-caption"></div>
+  <div class="tools">
+    <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+    <button type="button" data-zoom="fit" id="viewer-fit"></button>
+    <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+    <button type="button" data-zoom="close" id="viewer-close"></button>
+  </div>
+  <div class="stage" id="stage"><img id="viewer-img" alt=""></div>
+</div>
+
+<script id="report-data" type="application/json">{{DATA}}</script>
+<script>
+(() => {
+  const data = JSON.parse(document.getElementById('report-data').textContent);
+  const L = data.labels;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const badge = (status) => `<span class="badge ${status}">${esc(L.status[status])}</span>`;
+  const fmtDuration = (ms) => { const s = Math.round(ms / 1000); return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`; };
+  const t = data.totals;
+  const pct = (n) => (t.total ? (100 * n) / t.total : 0);
+
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <header>
+      <h1>${esc(data.page)}</h1>
+      <div class="meta">${esc(L.runOn)} ${esc(new Date(data.run.startTime).toLocaleString(data.lang))} · ${esc(L.duration)} ${esc(fmtDuration(data.run.duration))}${data.run.project ? ` · ${esc(data.run.project)}` : ''}</div>
+      <div class="brief"><strong>${esc(L.brief)}</strong><p style="margin:6px 0 0">${esc(data.description)}</p></div>
+    </header>
+
+    <section aria-labelledby="summary-h">
+      <h2 id="summary-h">${esc(L.summary)}</h2>
+      <div class="cards">
+        <div class="card"><div class="n">${t.total}</div><div class="l">${esc(L.total)}</div></div>
+        <div class="card passed"><div class="n">${t.passed}</div><div class="l">${esc(L.status.passed)}</div></div>
+        <div class="card failed"><div class="n">${t.failed}</div><div class="l">${esc(L.status.failed)}</div></div>
+        <div class="card skipped"><div class="n">${t.skipped}</div><div class="l">${esc(L.status.skipped)}</div></div>
+      </div>
+      <div class="bar" role="img" aria-label="${esc(`${t.passed} ${L.status.passed}, ${t.failed} ${L.status.failed}, ${t.skipped} ${L.status.skipped}`)}">
+        <span class="passed" style="width:${pct(t.passed)}%"></span><span class="failed" style="width:${pct(t.failed)}%"></span><span class="skipped" style="width:${pct(t.skipped)}%"></span>
+      </div>
+    </section>
+
+    <section aria-labelledby="oos-h">
+      <h2 id="oos-h">${esc(L.outOfScope)}</h2>
+      ${data.outOfScope.length
+        ? `<table><thead><tr><th style="width:56px">#</th><th>${esc(L.item)}</th></tr></thead><tbody>${data.outOfScope.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x)}</td></tr>`).join('')}</tbody></table>`
+        : `<p class="empty">${esc(L.nothingExcluded)}</p>`}
+    </section>
+
+    <section aria-labelledby="ac-h">
+      <h2 id="ac-h">${esc(L.acceptanceCriteria)}</h2>
+      ${data.acs.map((ac) => `
+        <article class="ac" id="${esc(ac.id)}">
+          <header><h3><span class="id">${esc(ac.id)}<span class="sr"> — </span></span>${esc(ac.title)}</h3>${badge(ac.status)}</header>
+          ${ac.tests.map((test) => `
+            <div class="test">
+              ${ac.tests.length > 1 ? `<h4>${esc(test.title)} ${badge(test.status)}${test.flaky ? `<span class="badge flaky">${esc(L.flaky)}</span>` : ''}</h4>` : (test.flaky ? `<h4><span class="badge flaky">${esc(L.flaky)}</span></h4>` : '')}
+              <table class="steps">
+                <thead><tr><th>${esc(L.step)}</th><th>${esc(L.result)}</th><th>${esc(L.screenshot)}</th></tr></thead>
+                <tbody>${test.steps.map((s, i) => `
+                  <tr>
+                    <td class="kw">${esc(s.title)}${s.error ? `<div class="err">${esc(s.error)}</div>` : ''}</td>
+                    <td>${badge(s.status)}</td>
+                    <td class="shot">${s.image ? `<img class="thumb" src="${s.image}" alt="${esc(L.screenshotOf)} ${esc(s.title)}" data-caption="${esc(`${ac.id} · ${s.title}`)}" tabindex="0" role="button">` : '<span class="empty">—</span>'}</td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+              ${test.video ? `<div class="video"><div class="cap">${esc(L.video)}${ac.tests.length > 1 ? ` — ${esc(test.title)}` : ''}</div><video controls preload="metadata" src="${test.video}"></video></div>` : ''}
+            </div>`).join('')}
+        </article>`).join('')}
+    </section>
+    <footer>${esc(L.generated)}</footer>`;
+
+  // Zoom viewer: click/Enter on a thumbnail; wheel or +/− to zoom around the cursor, drag to pan, Esc to close.
+  const viewer = document.getElementById('viewer'), stage = document.getElementById('stage'), img = document.getElementById('viewer-img');
+  document.getElementById('viewer-fit').textContent = L.fit;
+  document.getElementById('viewer-close').textContent = L.close;
+  let scale = 1, x = 0, y = 0, fitScale = 1, lastFocus = null;
+  const apply = () => { img.style.transform = `translate(${x}px, ${y}px) scale(${scale})`; };
+  const fit = () => {
+    const sw = stage.clientWidth, sh = stage.clientHeight - 56;
+    fitScale = Math.min(sw / img.naturalWidth, sh / img.naturalHeight, 1);
+    scale = fitScale; x = (sw - img.naturalWidth * scale) / 2; y = 56 + (sh - img.naturalHeight * scale) / 2; apply();
+  };
+  const zoomAt = (factor, cx, cy) => {
+    const next = Math.min(Math.max(scale * factor, fitScale * 0.5), 8);
+    x = cx - ((cx - x) * next) / scale; y = cy - ((cy - y) * next) / scale; scale = next; apply();
+  };
+  const open = (thumb) => {
+    lastFocus = thumb; img.src = thumb.src; img.alt = thumb.alt;
+    document.getElementById('viewer-caption').textContent = thumb.dataset.caption;
+    viewer.classList.add('open');
+    (img.complete ? fit() : (img.onload = fit));
+    document.getElementById('viewer-close').focus();
+  };
+  const close = () => { viewer.classList.remove('open'); lastFocus && lastFocus.focus(); };
+  app.addEventListener('click', (e) => { const th = e.target.closest('.thumb'); if (th) open(th); });
+  app.addEventListener('keydown', (e) => { const th = e.target.closest('.thumb'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(th); } });
+  viewer.querySelector('.tools').addEventListener('click', (e) => {
+    const z = e.target.dataset.zoom; const cx = stage.clientWidth / 2, cy = stage.clientHeight / 2;
+    if (z === 'in') zoomAt(1.4, cx, cy); else if (z === 'out') zoomAt(1 / 1.4, cx, cy); else if (z === 'fit') fit(); else if (z === 'close') close();
+  });
+  stage.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }, { passive: false });
+  stage.addEventListener('dblclick', (e) => zoomAt(scale > fitScale * 1.05 ? fitScale / scale : 2.5, e.clientX, e.clientY));
+  let drag = null;
+  stage.addEventListener('pointerdown', (e) => { drag = { px: e.clientX, py: e.clientY, x, y }; stage.setPointerCapture(e.pointerId); stage.classList.add('dragging'); });
+  stage.addEventListener('pointermove', (e) => { if (!drag) return; x = drag.x + e.clientX - drag.px; y = drag.y + e.clientY - drag.py; apply(); });
+  stage.addEventListener('pointerup', () => { drag = null; stage.classList.remove('dragging'); });
+  document.addEventListener('keydown', (e) => {
+    if (!viewer.classList.contains('open')) return;
+    if (e.key === 'Escape') close();
+    if (e.key === '+' || e.key === '=') zoomAt(1.4, stage.clientWidth / 2, stage.clientHeight / 2);
+    if (e.key === '-') zoomAt(1 / 1.4, stage.clientWidth / 2, stage.clientHeight / 2);
+    if (e.key === '0') fit();
+  });
+  window.addEventListener('resize', () => viewer.classList.contains('open') && fit());
+})();
+</script>
+</body>
+</html>

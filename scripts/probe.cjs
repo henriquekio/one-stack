@@ -10,12 +10,13 @@
 //   "colorScheme": "dark", "locale": "pt-BR", "storageState": "/abs/login.json",
 //   "route": [{"url":"**/complete/**","abort":true} | {"url":"…","body":"…","status":200}],  // fake or fail requests before load
 //   "network": "complete",            // log fetch/xhr/document requests whose URL contains this ("" = all)
+//   "bodies": true,                   // with network: also print the first 300 chars of each response body
 //   "snapshot": "final" | "each" | "none",          default "final"
 //   "scope": {"role":"main"},         // limit the snapshot to one element (target, see below)
 //   "inspect": [ {target}, … ],       // attributes, styles, box and text (max 5 per target) — after load AND after the last action
 //   "actions": [                      // run in order; a snapshot/inspect after each when snapshot = "each"
 //     {"do":"click"|"focus"|"hover"|"fill"|"press"|"tab"|"wait"|"waitText"|"goto"|"blur", target fields…,
-//      "value":"…", "key":"Escape", "ms":500, "text":"…", "url":"/path", "times":3}
+//      "value":"…", "key":"Escape", "ms":500 (wait: how long), "timeout":5000 (waitText), "text":"…", "url":"/path", "times":3}
 //   ]
 // }
 // target = {"role":"link","name":"Imagens"} | {"label":"…"} | {"text":"…"} | {"css":"…"}, optional "nth": 0, "within": {target}
@@ -101,7 +102,11 @@ async function focusedInfo(page) {
   if (o.network !== undefined) {
     page.on('response', (r) => {
       const type = r.request().resourceType();
-      if (['fetch', 'xhr', 'document'].includes(type) && r.url().includes(o.network)) requests.push(`${r.request().method()} ${r.status()} ${type} ${short(r.url(), 200)}`);
+      if (['fetch', 'xhr', 'document'].includes(type) && r.url().includes(o.network)) {
+        const line = `${r.request().method()} ${r.status()} ${type} ${short(r.url(), 200)}`;
+        if (!o.bodies || type === 'document') { requests.push(line); return; }
+        requests.push(r.text().then((t) => `${line}\n    body: ${JSON.stringify(t.slice(0, 300))}`).catch(() => line));
+      }
     });
   }
   const mode = o.snapshot || 'final';
@@ -135,7 +140,7 @@ async function focusedInfo(page) {
           break;
         }
         case 'wait': await page.waitForTimeout(a.ms || 500); break;
-        case 'waitText': await page.getByText(a.text).first().waitFor({ timeout: a.ms || 5000 }); break;
+        case 'waitText': await page.getByText(a.text).first().waitFor({ timeout: a.timeout || 5000 }); break;
         case 'goto': await page.goto(new URL(a.url, page.url()).toString()); break;
         default: throw new Error(`unknown action "${a.do}"`);
       }
@@ -146,6 +151,6 @@ async function focusedInfo(page) {
     if (mode === 'each') await print(label);
   }
   if (mode !== 'each') await print('final');
-  if (o.network !== undefined) console.log(`\n# network (${requests.length})\n` + requests.join('\n'));
+  if (o.network !== undefined) { const lines = await Promise.all(requests); console.log(`\n# network (${lines.length})\n` + lines.join('\n')); }
   await browser.close();
 })().catch((e) => { console.error(e.message); process.exit(1); });

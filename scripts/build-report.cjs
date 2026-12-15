@@ -22,14 +22,14 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((acc, a, i, all) =>
 
 const LABELS = {
   en: {
-    brief: 'Brief', summary: 'Run summary', total: 'Tests', outOfScope: 'Out of scope', item: 'Item',
+    brief: 'Brief', control: 'Control test', summary: 'Run summary', total: 'Tests', outOfScope: 'Out of scope', item: 'Item',
     nothingExcluded: 'Nothing excluded.', acceptanceCriteria: 'Acceptance criteria', step: 'Step', result: 'Result',
     screenshot: 'Screenshot', screenshotOf: 'Screenshot of', video: 'Video', flaky: 'flaky (passed on retry)',
     runOn: 'Run on', duration: 'duration', fit: 'Fit', close: 'Close', generated: 'Generated from the Playwright test output by one-plugin.',
     status: { passed: 'Passed', failed: 'Failed', skipped: 'Skipped', notrun: 'Not run' },
   },
   'pt-BR': {
-    brief: 'Resumo', summary: 'Resumo da execução', total: 'Testes', outOfScope: 'Fora do escopo', item: 'Item',
+    brief: 'Resumo', control: 'Teste de controle', summary: 'Resumo da execução', total: 'Testes', outOfScope: 'Fora do escopo', item: 'Item',
     nothingExcluded: 'Nada excluído.', acceptanceCriteria: 'Critérios de aceite', step: 'Passo', result: 'Resultado',
     screenshot: 'Captura de tela', screenshotOf: 'Captura de tela de', video: 'Vídeo', flaky: 'instável (passou na nova tentativa)',
     runOn: 'Executado em', duration: 'duração', fit: 'Ajustar', close: 'Fechar', generated: 'Gerado a partir da saída de testes do Playwright pelo one-plugin.',
@@ -154,7 +154,8 @@ for (const { spec, test } of entries) {
   } else {
     for (const line of acEntry.steps) steps.push({ title: line, status: 'notrun', error: null, image: null });
   }
-  acEntry.tests.push({ title: spec.title.replace(/^AC-\d+\s*[—–-]\s*/, ''), status, flaky, steps, video });
+  const control = /^AC-\d+\s+control\b/i.test(spec.title);
+  acEntry.tests.push({ title: spec.title.replace(/^AC-\d+\s*(control\s*)?[—–-]\s*/i, ''), status, flaky, steps, video, control });
 }
 
 if (gaps.length) fail(`Required input is missing — no report written. ${gaps.length} gap(s):`, gaps);
@@ -162,10 +163,10 @@ if (args.check) { console.log('Input complete.'); process.exit(0); }
 
 const acs = [...acById.values()].filter((a) => a.tests.length).map((a) => ({
   id: a.id, title: a.title, tests: a.tests,
-  status: a.tests.some((t) => t.status === 'failed') ? 'failed' : a.tests.every((t) => t.status === 'skipped') ? 'skipped' : 'passed',
+  status: (() => { const own = a.tests.filter((t) => !t.control); return own.some((t) => t.status === 'failed') ? 'failed' : own.every((t) => t.status === 'skipped') ? 'skipped' : 'passed'; })(),
 }));
 const notRun = [...acById.values()].filter((a) => !a.tests.length).map((a) => a.id);
-const all = acs.flatMap((a) => a.tests);
+const all = acs.flatMap((a) => a.tests).filter((t) => !t.control); // control tests guard an AC; they are not counted
 const totals = { total: all.length, passed: all.filter((t) => t.status === 'passed').length, failed: all.filter((t) => t.status === 'failed').length, skipped: all.filter((t) => t.status === 'skipped').length };
 
 const data = {

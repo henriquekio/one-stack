@@ -30,13 +30,13 @@ Input: `$ARGUMENTS` — the Playwright test output (a `results.json`, or a folde
    node SCRIPTS/build-report.cjs --check --results <results.json> --ac <ac.md> --lang <lang>
    ```
    Exit code 2 → report the listed gaps to the user, grouped (e.g. "18 tests have no video; 92 steps have no screenshot"), say the report needs them, and **stop**.
-4. **Build** into a temp folder unless the user named a place:
+4. **Build** into the session's **scratchpad** folder (the scratchpad directory your environment names — it is temporary too, and files there can be opened and published from this session); only if the session has none, use `mktemp -d -t one-plugin-report`. A place the user named gets a copy as well:
    ```bash
-   OUT=$(mktemp -d -t one-plugin-report)/<page-name-kebab>-report.html
+   OUT=$(mktemp -d "<scratchpad>/report.XXXXXX")/<page-name-kebab>-report.html
    node SCRIPTS/build-report.cjs --results <results.json> --ac <ac.md> --lang <lang> --out "$OUT" [--template <file>] [--labels <file>]
    ```
-5. **Look at it** before handing it over: open the file in the browser and check the summary cards match the script's totals, one AC section renders its step table, a screenshot opens in the zoom viewer, and a video plays. Fix the template or the call, never the data.
-6. **Deliver (brief):** the path and size, the totals, ACs from the document with no test in the results (the script lists them; they get no section), and offer to save it somewhere permanent or publish it.
+5. **Look at it** before handing it over. Files over ~2 MB don't open in the browser pane; check them headlessly with `NODE_PATH=${CLAUDE_PLUGIN_DATA}/node_modules node SCRIPTS/probe.cjs '{"url":"file://<report>", "snapshot":"none", "inspect":[{"css":".card .n"}]}'` (and a `click` on a `.thumb` to see the viewer open). Check the summary cards match the script's totals, one AC section renders its step table, a screenshot opens in the zoom viewer, and a video plays. Fix the template or the call, never the data.
+6. **Deliver (brief):** the path and size, the totals, ACs from the document with no test in the results (the script lists them; they get no section), and offer to save it somewhere permanent or publish it (a file in the scratchpad can be published as an artifact as is).
 
 ## What the report contains
 

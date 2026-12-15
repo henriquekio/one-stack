@@ -131,7 +131,7 @@
           <header><h3><span class="id">${esc(ac.id)}<span class="sr"> — </span></span>${esc(ac.title)}</h3>${badge(ac.status)}</header>
           ${ac.tests.map((test) => `
             <div class="test">
-              ${ac.tests.length > 1 ? `<h4>${esc(test.title)} ${badge(test.status)}${test.flaky ? `<span class="badge flaky">${esc(L.flaky)}</span>` : ''}</h4>` : (test.flaky ? `<h4><span class="badge flaky">${esc(L.flaky)}</span></h4>` : '')}
+              ${ac.tests.length > 1 || test.control ? `<h4>${test.control ? `<span class="badge notrun">${esc(L.control || 'Control test')}</span>` : ''}${esc(test.title)} ${badge(test.status)}${test.flaky ? `<span class="badge flaky">${esc(L.flaky)}</span>` : ''}</h4>` : (test.flaky ? `<h4><span class="badge flaky">${esc(L.flaky)}</span></h4>` : '')}
               <table class="steps">
                 <thead><tr><th>${esc(L.step)}</th><th>${esc(L.result)}</th><th>${esc(L.screenshot)}</th></tr></thead>
                 <tbody>${test.steps.map((s, i) => `
